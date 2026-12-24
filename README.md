@@ -1,60 +1,176 @@
-# Power-BI-projects
-Power BI Portfolio: Business Intelligence & Data Visualization
-This repository contains my projects created while studying the Power BI business intelligence course. My portfolio includes everything from data extraction, cleansing, profiling, building complex data models to design interactive dashboards for executive decisions.
+![Power BI course exercises](images/banner.png)
 
-Tech Stack & Core Competencies
-While working on those projects, I used:
+# Power BI course exercises
 
-Power Query (ETL): Connect to different sources (Excel, CSV, Web), cleanse data, profile data, use M-language for transformation.
+Twelve small reports I built while taking a Power BI course. Each one practises a specific skill: loading and cleaning data in Power Query, linking tables, writing DAX measures, or choosing and formatting visuals. The data comes from training datasets and one public web page.
 
-Data Modeling: Create star or snowflake schema, define 1-to-many relationship, configure cross-filter directions.
+**Start with:** [Financial statistics](#financial-statistics-with-dax) for DAX, [World events](#world-events) for data modelling, [COVID-19 cases](#covid-19-cases) for Power Query.
 
-DAX (Data Analysis Expressions): Write calculated columns and measures. For example, CALCULATE, FILTER, and Time Intelligence Functions like YTD, YoY, and SamePeriodLastYear.
+## Reports
 
-Data Visualization: Design Professional UI/UX, create Bookmarks to navigate dashboards, use Drill-through report and create Custom Tooltips.
+| Report | What it practises | Data |
+|---|---|---|
+| [Financial statistics](#financial-statistics-with-dax) | DAX measures, KPI cards | 700 rows, Excel |
+| [World events](#world-events) | Snowflake model of 4 tables | 459 events, Excel |
+| [Movies analysis](#movies-analysis) | Conditional formatting, visual filters | 1,200 films, Excel |
+| [COVID-19 cases](#covid-19-cases) | Web source, cleaning in Power Query | 231 countries and territories, web |
+| [Financial overview](#financial-overview) | Map, stacked columns, monthly trend | 700 rows, Excel |
+| [Financial date hierarchy](#financial-date-hierarchy) | Drill-down from year to day | 700 rows, Excel |
+| [Movie income](#movie-income) | Decomposition tree | 144 rows, comma-separated text |
+| [Sleep trend](#sleep-trend-and-forecast) | Trend line, reference lines, forecast | 52 weeks, CSV |
+| [Running distance](#running-distance) | Constant line as a target | 12 months, comma-separated text |
+| [Conditional formatting](#conditional-formatting) | Four ways to format a table | 32,471 purchases, Excel |
+| [Animal sales](#animal-sales-model) | Relationships between 5 tables | 32,471 purchases, Excel |
+| [Student data model](#student-data-model) | One-to-one and many-to-one links | 3 small tables, typed in |
 
-Projects Overview
-1. Comprehensive Dashboards & Capstone Projects
-These folders include my largest projects, full end-to-end analytical systems.
+> The images below were redrawn from the data and visual settings inside each `.pbix` file, with the layout tidied. They are not Power BI screenshots, so the reports look slightly different when opened.
 
-almat.pbix / almatkobeibek.pbix – My biggest projects with multilayered analytics, design and built-in KPIs for business.
+### Financial statistics with DAX
 
-LF.pbix – A special case study devoted to Lead Flow and customer loyalty analytics.
+Six measures describe the sales distribution, and each chart on the page uses one of them. The mean (170K) is almost five times the median (35.5K), so a few large deals pull the average up.
 
-running.pbix – A report that is focused on dynamic data analytics using Running Total and Growth rates.
+![Financial statistics report](images/financial-statistics-dax.png)
 
-2. Forecasting & Performance Assessment
-ex2forecast.pbix – Time series. I used forecasting capabilities in Power BI based on historical data.
+<details>
+<summary><b>DAX measures</b></summary>
 
-exex.pbix – A test project where I applied all my skills within a set of technical requirements.
+```dax
+Mean Sales = AVERAGE(Financials[Sales])
 
-3. Technical Labs & Practice Modules
-A set of small tasks aimed at solving specific technical challenges.
+Median Sales = MEDIAN(Financials[Sales])
 
-Data Modeling (Block 7): prac7.1.pbix, prac7.2.pbix. Here I focused on data normalization and data modeling architecture.
+Mode Sales =
+VAR T =
+    SUMMARIZE(
+        Financials,
+        Financials[Sales],
+        "CountSales", COUNT(Financials[Sales])
+    )
+RETURN
+    MAXX(
+        TOPN(1, T, [CountSales], DESC),
+        Financials[Sales]
+    )
 
-Advanced DAX (Block 31-32): practice31.pbix, prac32.pbix. These projects involved complex logical conditions, market shares calculation and ranking measures.
+Range Sales = MAX(Financials[Sales]) - MIN(Financials[Sales])
 
-Core Fundamentals: ex1.pbix, ex5.pbix. Basic projects related to visualization and filters logic.
+StdDev Sales = STDEV.P(Financials[Sales])
 
-My Approach
-For each project in this repository, I applied the following steps in my analysis process:
+Variance Sales = VAR.P(Financials[Sales])
+```
 
-Requirement Analysis: Define main business questions and KPIs.
+</details>
 
-Data Preparation: Manage data types, remove duplicates and handle NULL values in Power Query.
+File: [`financial-statistics-dax.pbix`](reports/financial-statistics-dax.pbix)
 
-Data Modeling: Define tables, Fact & Dimensions and build centralized Date table (Calendar).
+### World events
 
-Measures Development: Use DAX expressions to provide flexible analysis of your data.
+Historical events by category, country and continent. The `Event` table links to `Category` and `Country`, and `Country` links on to `Continent`.
 
-Visualization: Build visual hierarchy from Summary Tables to Detailed Analysis.
+![World events report](images/world-events.png)
 
-How to Access the Projects
-To access the source code, you will need to install Power BI Desktop.
+```mermaid
+erDiagram
+    Category ||--o{ Event : "CategoryID"
+    Country ||--o{ Event : "CountryID"
+    Continent ||--o{ Country : "ContinentID"
+```
 
-Open the files in PBIX format to look through the data models and DAX code.
+File: [`world-events.pbix`](reports/world-events.pbix)
 
-Author: Almat Kobeibek
+### Movies analysis
 
-Specialization: Data Science / Big Data Analysis
+Oscar wins by certificate and genre, film length, and the number of films by language. Bars are shaded by average wins per film, the tables use icons and data bars, and English is filtered out of the language chart so the smaller groups are visible.
+
+![Movies report](images/movies-analysis.png)
+
+File: [`movies-analysis.pbix`](reports/movies-analysis.pbix)
+
+### COVID-19 cases
+
+Case totals loaded from the [Worldometer](https://www.worldometers.info/coronavirus/) table. Power Query extracts the HTML table, removes the continent and world totals, and converts the number formats.
+
+![COVID-19 report](images/covid-19-cases.png)
+
+**Known issues**
+- Missing values in `TotalRecovered` were replaced with 1, so 47 rows, including India and Japan, show almost no recoveries.
+- `Tot Cases/1M pop` was read with the wrong decimal separator, so its values are 1,000 times too small. The donut also adds up per-country rates, which does not give a continent's rate.
+
+File: [`covid-19-cases.pbix`](reports/covid-19-cases.pbix)
+
+### Financial overview
+
+Profit by month and country, and sales by product and segment, on Microsoft's Financial Sample dataset.
+
+![Financial overview report](images/financial-overview.png)
+
+File: [`financial-overview.pbix`](reports/financial-overview.pbix)
+
+### Financial date hierarchy
+
+The same dataset with a date hierarchy: the profit chart drills down from year to quarter, month and day.
+
+![Financial date hierarchy report](images/financial-date-hierarchy.png)
+
+File: [`financial-date-hierarchy.pbix`](reports/financial-date-hierarchy.pbix)
+
+### Movie income
+
+A decomposition tree that breaks average box office down by certificate, genre and director.
+
+![Movie income decomposition tree](images/movie-income-decomposition-tree.png)
+
+File: [`movie-income-decomposition-tree.pbix`](reports/movie-income-decomposition-tree.pbix)
+
+### Sleep trend and forecast
+
+Weekly sleep readings for 2021 with minimum and maximum lines, a trend line and a 10-step forecast at 95% confidence. Power BI calculates the forecast when the report is open, so the image leaves it out.
+
+![Sleep trend report](images/sleep-trend-forecast.png)
+
+File: [`sleep-trend-forecast.pbix`](reports/sleep-trend-forecast.pbix)
+
+### Running distance
+
+Distance run each month against a 45 km line. Months are sorted by distance, not by date.
+
+![Running distance report](images/running-distance.png)
+
+File: [`running-distance.pbix`](reports/running-distance.pbix)
+
+### Conditional formatting
+
+The same table formatted four ways: a colour scale, colours taken from a field, data bars and icons.
+
+![Conditional formatting report](images/conditional-formatting.png)
+
+File: [`conditional-formatting.pbix`](reports/conditional-formatting.pbix)
+
+### Animal sales model
+
+Purchases linked to products, animal families and habitats, compared with a table of totals typed in by hand. A second page lists product IDs by habitat.
+
+![Animal sales report](images/animal-sales-model.png)
+
+File: [`animal-sales-model.pbix`](reports/animal-sales-model.pbix)
+
+### Student data model
+
+A modelling exercise with no visuals: active and inactive one-to-one links, and a many-to-one link.
+
+![Student data model](images/student-data-model.png)
+
+File: [`student-data-model.pbix`](reports/student-data-model.pbix)
+
+## How to open
+
+1. Install [Power BI Desktop](https://www.microsoft.com/power-platform/products/power-bi/desktop) (free, Windows only).
+2. Download a file from [`reports/`](reports) and open it.
+
+The data is stored inside each file, so everything works without the sources. **Refresh** will fail in reports built from local files, because the original Excel and CSV files are not in this repository.
+
+## Author
+
+**Almat Kobeibek**, Big Data Analysis student at Astana IT University · [GitHub](https://github.com/lokerbek)
+
+The reports are my own work. The README, file structure and preview images were made with [Claude](https://claude.ai).
